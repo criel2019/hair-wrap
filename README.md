@@ -177,8 +177,8 @@ the character. No transform is needed.
    - `hair_A`: the landmark warp alone;
    - `hair_B`: the local motion of the fitted head;
    - `hair_C`: `hair_B` near the head, blending into `hair_A` farther out.
-4. **shell** repeats the scalp pairs on four offset layers along the normals of both heads. The warp then carries the
-   space the hair occupies, so the hair keeps its height above a larger or smaller skull (`hair_D`).
+4. **shell** repeats the scalp pairs on offset layers (12, 28, 50 and 80 mm) along the normals of both heads. The warp
+   then carries the space the hair occupies, so the hair keeps its height above a larger or smaller skull (`hair_D`).
 5. **face_clear** brings bang strands that sit behind a face overlay (lashes, brows, eye cards) in front of it, with a
    smooth falloff along the strand (`hair_E`).
 6. **export** writes the chosen version (default `hair_E`, the face-cleared hair) in the target's frame and units.
@@ -214,9 +214,9 @@ or cloth/physics, in the game engine.
 
   K = sqrt(HEAD_WIDTH / width x HEAD_DEPTH / depth)
 
-  Because of this, every distance rule in the stages has the same meaning on any character: search radii, the shell
-  layers and the face clearance. The source is brought to the same size by the similarity transform in the landmarks
-  stage.
+  Because of this, every distance rule in the stages has the same meaning on any character: search radii, the 12 to
+  80 mm shell layers and the 0.8 mm face clearance. The source is brought to the same size by the similarity transform
+  in the landmarks stage.
 - **Export.** Positions are divided by K and mapped back through `up` and `front`. The hair comes out in the target
   file's own axes and units.
 - **Millimetres.** Figures in the reports are reference-head millimetres. To convert them to the target's real size,
