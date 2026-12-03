@@ -1,0 +1,24 @@
+{
+  "source": {
+    "file": "meshes/hairstyle.glb",
+    "up": "+y",
+    "front": "+z",
+    "head": ["Head"],
+    "eyes": ["Eye_L", "Eye_R"],
+    "exclude": ["Body", "Teeth"]
+  },
+  "target": {
+    "file": "meshes/character.fbx",
+    "up": "+y",
+    "front": "+z",
+    "unit": 0.01,
+    "head_skin": ["Body#0"],
+    "neck_cut": 145.0,
+    "eyes": ["Eye_L", "Eye_R", "Eyelashes"],
+    "face_overlays": ["Eyelashes", "Brows", "material:Eye_Highlight"],
+    "body_skin": ["Body"],
+    "garments": ["Shirt"]
+  },
+  "output": "out/character_hairstyle",
+  "blender": "C:/Program Files/Blender Foundation/Blender 4.2/blender.exe"
+}

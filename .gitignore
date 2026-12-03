@@ -1,0 +1,29 @@
+# meshes, textures and scenes
+*.glb
+*.gltf
+*.bin
+*.fbx
+*.obj
+*.mtl
+*.blend
+*.blend1
+*.png
+*.jpg
+*.jpeg
+*.tga
+*.exr
+*.mp4
+
+# pipeline outputs
+*.npz
+hairwrap_out/
+out/
+output/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
