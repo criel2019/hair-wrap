@@ -2,6 +2,10 @@
 
 hairwrap moves a 3D hairstyle from the head it was made for onto another character's head.
 
+![Two generated hairstyles moved onto one character](docs/media/hook.gif)
+
+[Full video (38 s)](docs/media/hair_wrap.mp4)
+
 You give it two files:
 
 - the **source**: a hairstyle model that includes the head it was sculpted on;
@@ -17,6 +21,14 @@ hairwrap then:
 The pipeline ends there. The result is the hair mesh in the target file's own axes and units, ready to import next
 to the character. Hair-to-body collision (shoulders, back, chest) is intentionally left to the game engine's spring
 bones or cloth/physics, which handle it while the hair moves.
+
+| Matching parts on both heads | The source head wraps onto the target; the hair rides along |
+| --- | --- |
+| ![Correspondences between the source and target heads](docs/media/correspondences.png) | ![The source head and its hair wrapping onto the target head](docs/media/wrap.gif) |
+
+![The original hair and two moved hairstyles on one character](docs/media/results.png)
+
+Hair colours in the video were painted separately; hairwrap moves the mesh.
 
 ## Requirements
 

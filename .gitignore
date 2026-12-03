@@ -27,3 +27,7 @@ __pycache__/
 build/
 dist/
 .venv/
+
+# README images and video
+!docs/media/*.png
+!docs/media/*.mp4
