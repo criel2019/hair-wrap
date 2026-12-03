@@ -45,7 +45,7 @@ def run(job):
     for smooth in (30., 8.):
         w = attraction(q)
         q, h = fit_surface(AP, HF, q, C, dst, target, iterations=20, attraction=.2, landmark_weight=200.,
-                           method='smooth', smoothness=smooth, attraction_weights=w)
+                           smoothness=smooth, attraction_weights=w)
         hist.append(dict(smoothness=smooth, steps=len(h), landmark_max_mm=h[-1]['landmark_max'] * 1000, surface=surf_stats(q, w)))
     fitted = q
     lm = np.linalg.norm(C @ fitted - dst, axis=1) * 1000

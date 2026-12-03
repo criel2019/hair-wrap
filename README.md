@@ -24,20 +24,16 @@ bones or cloth/physics, which handle it while the hair moves.
 - `numpy` (1.26 or newer) and `scipy` (1.11 or newer).
 - Blender 4.0 or newer, only for FBX input. hairwrap runs it in the background to read the file. GLB, glTF and OBJ
   are read directly.
-- [wrapfit](https://github.com/criel2019/wrapfit), the surface-fitting engine used for landmark warps, surface
-  fitting and closest-point queries. `pip install -e .` installs it from GitHub. To use a local checkout instead, set
-  `WRAPFIT_PATH` to the folder that contains the `wrapfit` package folder. Every call into the engine goes through
-  `hairwrap/engine.py`.
 
 ## Install
 
 ```
 git clone https://github.com/criel2019/hair-wrap.git
 cd hair-wrap
-pip install -e .                # installs numpy, scipy and wrapfit too
+pip install -e .                # installs numpy and scipy too
 ```
 
-Or run it in place without installing (numpy, scipy and wrapfit must already be installed, or `WRAPFIT_PATH` set):
+Or run it in place without installing (numpy and scipy must already be installed):
 
 ```
 set PYTHONPATH=C:\path\to\hair_wrap        (Windows)
