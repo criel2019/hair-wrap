@@ -5,8 +5,9 @@ hair volume gets squashed. Each scalp/face-grid pair near the hair is repeated o
 along smoothed normals (source normal on the source head, destination normal on the target head), so the warp carries
 the space the hair occupies, not only the skin. Ear pairs are left out: they sit on the ear, not on skin under the hair.
 Hair farther from every pair than the outermost layer (long hair below the jaw) is pinned to the head's overall
-similarity transform plus the offset the warp gives where that lock hangs from the head, so the squash near the lowest
-pairs does not pull it up while the lock stays joined to its root.
+similarity transform plus the offset the warp gives where that lock hangs from the head; hair hanging below the head
+takes the crown's vertical offset instead, so the squash near the lowest pairs does not pull it up while the lock stays
+joined to its root.
 Adds hair_D to fit.npz and writes shell.json.
 """
 import json
@@ -66,6 +67,11 @@ def run(job):
     # warp gives at the hair that hangs from the head, carried down each lock by a harmonic extension over the hair
     # graph (mesh edges plus links between vertices within 8 mm, weight 1/length), so a lock stays joined to its root
     # and a bun or ponytail keeps its distance from the head. A lock with no attached vertex takes the nearby offsets.
+    # The lowest pairs (nape, jaw) take the target's shorter back of the head as an upward pull, and handing that on
+    # down each lock lifted long hair about 2 cm. So far hair hanging below the lowest hair-growing pair takes the
+    # vertical offset of the attached hair on the upper half of those pairs (the crown) and keeps its scaled drop from
+    # there; far hair above their median height (buns, top knots) keeps the value carried from its root, and between
+    # the two the vertical offset blends linearly with height. The horizontal offset still comes down each lock.
     gs, gR, gt = umeyama(src, dst)
     G = lambda p: gs * p @ gR.T + gt
     d_S = cKDTree(S).query(H0)[0]
@@ -91,6 +97,11 @@ def run(job):
             dd, ii = dd.reshape(len(dd), -1), ii.reshape(len(ii), -1)
             ww = np.exp(-(dd - dd[:, :1]) / .010)
             off[lone] = (ww[:, :, None] * off[att][ii]).sum(1) / ww.sum(1)[:, None]
+        zb = src[base][:, 2]; top = att & (H0[:, 2] > np.median(zb))
+        if top.any():
+            crown = off[top, 2].mean(); zhi, zlo = np.median(zb), zb.min()
+            w = np.clip((zhi - H0[far, 2]) / max(zhi - zlo, 1e-6), 0, 1)
+            off[far, 2] = (1 - w) * off[far, 2] + w * crown; info['crown_off_z_mm'] = float(crown * 1000)
     warp = LandmarkWarp(np.concatenate([S, H0[anc]]), np.concatenate([D, G(H0[anc]) + off[anc]]), smoothing=1e-3)
     hair_D = warp(H0)
     res = np.linalg.norm(warp(S) - D, axis=1) * 1000
