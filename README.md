@@ -180,6 +180,9 @@ the character. No transform is needed.
    - `hair_C`: `hair_B` near the head, blending into `hair_A` farther out.
 4. **shell** repeats the scalp pairs on offset layers (12, 28, 50 and 80 mm) along the normals of both heads. The warp
    then carries the space the hair occupies, so the hair keeps its height above a larger or smaller skull (`hair_D`).
+   Hair farther from every pair than the outermost layer, such as long hair below the jaw, follows the head's overall
+   similarity transform plus the offset of the place where that lock hangs from the head, so the squash near the
+   lowest pairs does not pull it up and shorten it, and buns or ponytails stay joined to their roots.
 5. **face_clear** brings bang strands that sit behind a face overlay (lashes, brows, eye cards) in front of it, with a
    smooth falloff along the strand (`hair_E`).
 6. **export** writes the chosen version (default `hair_E`, the face-cleared hair) in the target's frame and units.
