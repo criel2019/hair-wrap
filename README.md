@@ -15,8 +15,8 @@ hairwrap then:
 4. moves bangs in front of the eyes, lashes and brows.
 
 The pipeline ends there. The result is the hair mesh in the target file's own axes and units, ready to import next
-to the character. Hair-to-body collision (shoulders, back, chest) is intentionally left to the engine's spring bones
-or cloth/physics, which handle it while the hair moves.
+to the character. Hair-to-body collision (shoulders, back, chest) is intentionally left to the game engine's spring
+bones or cloth/physics, which handle it while the hair moves.
 
 ## Requirements
 
@@ -184,7 +184,7 @@ the character. No transform is needed.
 6. **export** writes the chosen version (default `hair_E`, the face-cleared hair) in the target's frame and units.
 
 The pipeline ends after face_clear. There is no body-collision stage: give the hair spring bones with body colliders,
-or cloth/physics, in the engine.
+or cloth/physics, in the game engine.
 
 ## Outputs
 
