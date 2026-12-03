@@ -3,8 +3,9 @@
 A source head usually ends in a short neck stump, so hair hanging below it has no shoulders, back or chest to lie on and
 the carried hair sits inside the target's shoulders/back. settle() moves the sampled hair surface out of the skin and
 the garments on it with one smooth (Laplacian-regularised) correction, along a single exit field (the negative
-gradient of the blurred body occupancy, cached in the job's occupancy file). Only the region below the neck
-rim is a contact surface: the head is excluded because hair roots sit inside the scalp by design.
+gradient of the blurred body occupancy, cached in the job's occupancy file, with the pockets under open garment edges
+closed). Only the region below the neck rim is a contact surface: the head is excluded because hair roots sit inside the
+scalp by design.
 Adds hair_F to fit.npz and writes contact.json.
 """
 import hashlib
@@ -12,7 +13,7 @@ import json
 import os
 
 import numpy as np
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import binary_closing, binary_dilation, gaussian_filter, map_coordinates
 from scipy.sparse import coo_matrix, diags, eye
 from scipy.sparse.linalg import splu
 
@@ -20,6 +21,7 @@ from ..engine import SurfaceQuery, mesh_edges, surface_samples
 
 REACH = .045             # a garment's nearest face is trusted only this close to it
 H, SIG = .006, .025      # occupancy grid cell and blur (reference-head units)
+CLOSE = .018             # radius of the ball that closes pockets under open garment edges
 
 
 def _clean(P, F):
@@ -99,7 +101,29 @@ class Body:
             os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
             np.savez(path, O=O, LO=LO, HI=HI, H=H, body=sig)
         self.LO = LO
-        self._g = np.gradient(gaussian_filter(O.astype(float), SIG / H), H)
+        # An open garment edge (an off-shoulder neckline, a hem) leaves a pocket between skin and garment that occ()
+        # cannot call inside, and hair falling over the edge tucks into it: its samples get exits up through the opening
+        # while their neighbours exit out through the garment, and the smooth correction settles between them. A ball
+        # wider than the gap cannot enter the pocket, so a morphological closing fills it; only pocket voxels near a
+        # garment are added, so concave bare skin (neck to shoulder) keeps its shape. occ_settle() is occ() plus the
+        # pockets. The cache holds occ() alone; the pockets are closed on every run.
+        POCKET = self._pockets(O); O = O | POCKET
+        self._Of, self._near_pocket = O.astype(float), binary_dilation(POCKET).astype(float)
+        self._g = np.gradient(gaussian_filter(self._Of, SIG / H), H)
+
+    def _pockets(self, O):
+        r = int(round(CLOSE / H)); b = np.linalg.norm(np.mgrid[-r:r + 1, -r:r + 1, -r:r + 1], axis=0) <= r
+        C = binary_closing(np.pad(O, r + 1), b)[(slice(r + 1, -r - 1),) * 3] & ~O
+        idx = np.argwhere(C); p = self.LO + idx * H; near = np.zeros(len(p), bool)
+        for s in self.surfaces[1:]: near |= np.abs(s.probe(p).signed_distance) < REACH
+        C[tuple(idx[~(near & (p[:, 2] < self.Z_NECK))].T)] = False
+        return C
+
+    def occ_settle(self, p):
+        r = self.occ(p); ijk = ((p - self.LO) / H).T
+        m = map_coordinates(self._near_pocket, ijk, order=1, mode='constant', cval=0.) > 0
+        if m.any(): r[m] |= map_coordinates(self._Of, ijk[:, m], order=1, mode='nearest') > .5
+        return r
 
     def field(self, p):
         ijk = ((p - self.LO) / H).T
@@ -107,14 +131,14 @@ class Body:
         return d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
 
     def exit_point(self, p, d, clearance):
-        """first point outside the body along d (2 mm steps up to 0.2 m, then bisected), plus the clearance"""
+        """first point outside the body (pockets included) along d (2 mm steps up to 0.2 m, then bisected), plus the clearance"""
         lo = np.zeros(len(p)); hi = np.full(len(p), np.nan); todo = np.arange(len(p))
         for k in range(1, 101):
             if not len(todo): break
-            out = ~self.occ(p[todo] + d[todo] * (k * .002)); hi[todo[out]] = k * .002; lo[todo[~out]] = k * .002; todo = todo[~out]
+            out = ~self.occ_settle(p[todo] + d[todo] * (k * .002)); hi[todo[out]] = k * .002; lo[todo[~out]] = k * .002; todo = todo[~out]
         hi[np.isnan(hi)] = .2
         for _ in range(4):
-            m = (lo + hi) / 2; o = self.occ(p + d * m[:, None]); hi = np.where(o, hi, m); lo = np.where(o, m, lo)
+            m = (lo + hi) / 2; o = self.occ_settle(p + d * m[:, None]); hi = np.where(o, hi, m); lo = np.where(o, m, lo)
         return p + d * (hi + clearance)[:, None]
 
     def settle(self, X0, F, clearance=.002, iterations=30, w=100.):
@@ -131,7 +155,7 @@ class Body:
         R = 1e-3 * eye(n) + .5 * (diags(deg) - A) + 2 * Lb.T @ Lb
         Y0 = S @ X0; T = np.zeros_like(Y0); glued = np.zeros(len(Y0), bool); X = X0.copy()
         for _ in range(iterations):
-            Y = S @ X; new = ~glued & self.occ(Y)
+            Y = S @ X; new = ~glued & self.occ_settle(Y)
             if not new.any(): break
             T[new] = self.exit_point(Y[new], self.field(Y[new]), clearance); glued |= new
             Sa = S[glued]; X = X0 + splu((R + w * Sa.T @ Sa).tocsc()).solve(w * Sa.T @ (T[glued] - Y0[glued]))

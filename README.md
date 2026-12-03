@@ -185,9 +185,11 @@ the character. No transform is needed.
 5. **face_clear** brings bang strands that sit behind a face overlay (lashes, brows, eye cards) in front of it, with a
    smooth falloff along the strand (`hair_E`).
 6. **contact** lets hair below the neck rest on the body. It builds the body's occupancy (skin, plus the thin layer
-   between skin and garments) on a grid below the neck. Hair samples inside the body move out along the occupancy's
-   blurred gradient. One smooth correction of the whole hairstyle is solved, so strands bend instead of kinking
-   (`hair_F`). The head is not a contact surface: hair roots sit in the scalp by design.
+   between skin and garments) on a grid below the neck. It also fills the pockets that an open garment edge (an
+   off-shoulder neckline, a hem) leaves between garment and skin, so hair falling over the edge does not tuck into
+   them. Hair samples inside the body move out along the occupancy's blurred gradient. One smooth correction of the
+   whole hairstyle is solved, so strands bend instead of kinking (`hair_F`). The head is not a contact surface: hair
+   roots sit in the scalp by design.
 7. **export** writes the chosen version (default `hair_F`) in the target's frame and units.
 
 ## Outputs
