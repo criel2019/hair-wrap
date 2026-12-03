@@ -14,7 +14,11 @@ def _bbox(P):
 
 
 def inspect(args):
+    if args.range and not args.only:
+        raise InputError('inspect --range needs --only')
     m = load(args.file, args.blender)
+    if args.views or args.only:
+        return _views(m, args)
     M = frame_matrix(args.up, args.front) if args.up or args.front else None
     if M is None:
         print(f'{m.path}: {len(m.nodes)} parts; bounding boxes in file units and axes')
@@ -28,6 +32,32 @@ def inspect(args):
                 V = to_frame(M, V)
             print(f'  {p.label:<48} material={p.material!s:<28} vertices={len(V):<7} triangles={len(p.F):<7} '
                   f'bbox={_bbox(V)}')
+
+
+def _views(m, args):
+    """Pictures and tables for choosing the job's parts, in the pipeline frame (up and front default to +y and +z,
+    the same defaults as the job file)."""
+    import os
+    from . import views
+    out = args.views or '.'
+    os.makedirs(out, exist_ok=True)
+    up, front = args.up or '+y', args.front or '+z'
+    M = frame_matrix(up, front)
+    print(f'{m.path}: up {up}, front {front}; writing to {os.path.abspath(out)}')
+    if args.only:
+        png, txt, lines = views.detail(m, M, args.only, out, zrange=args.range)
+        print('\n'.join(lines))
+        print(f'wrote {png}\nwrote {txt}')
+        return
+    parts = views.Parts(m, M)
+    rows = views.table(parts, True)
+    with open(os.path.join(out, 'parts.txt'), 'w', encoding='utf-8') as f:
+        f.write('\n'.join(rows) + '\n')
+    print('\n'.join(rows))
+    print(f'wrote {views.overview(parts, out)}')
+    for p in views.part_sheets(parts, out):
+        print(f'wrote {p}')
+    print(f'wrote {os.path.join(out, "parts.txt")}')
 
 
 def _stage(job, name, **kw):
@@ -66,6 +96,14 @@ def main(argv=None):
     p.add_argument('--up', help='up axis of the file, e.g. +y (shows bounding boxes in the pipeline frame)')
     p.add_argument('--front', help='direction the character faces, e.g. +z')
     p.add_argument('--blender', help='Blender executable (FBX only)')
+    p.add_argument('--views', metavar='DIR', help='write a numbered parts table (parts.txt), overview.png and part '
+                                                  'sheets parts_NN.png to DIR')
+    p.add_argument('--only', nargs='+', metavar='SEL', help='with --views: a large front and side view of these parts '
+                                                           'with a grid in file units, creases and a table of '
+                                                           'horizontal sections')
+    p.add_argument('--range', nargs=2, type=float, metavar=('ZMIN', 'ZMAX'),
+                   help='with --only: keep only the triangles between these heights (z in the pipeline frame, file '
+                        'units), e.g. the head of a whole-body skin')
     p.set_defaults(func=inspect)
 
     p = sub.add_parser('run', help='run the whole pipeline (or a range of stages) for a job')

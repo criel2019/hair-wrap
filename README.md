@@ -52,6 +52,27 @@ set PYTHONPATH=C:\path\to\hair_wrap        (Windows)
 export PYTHONPATH=/path/to/hair_wrap       (Linux, macOS)
 ```
 
+## Let a coding agent set it up
+
+AI-generated models come split into parts with names like `tripo_part_12`, so someone has to look at each part and
+decide what it is: head, eye, hair or something else. A coding agent (Claude Code, Codex or similar) can do that for
+you. Open the agent in this folder and ask, for example:
+
+```
+Fit the hair from meshes/hairstyle.glb onto my character meshes/character.glb.
+```
+
+The agent follows `AGENTS.md` (Claude Code reads it through `CLAUDE.md`): it draws every part of both files, sorts
+the parts into head, eyes, hair and everything else, reads the neck height and other numbers off close views, writes
+the job file, runs it and tells you which parts it took as hair. The agent needs to read images.
+
+Setup is fastest when the source comes in two parts: the head as one part (the neck may come with it) and all of the
+hair merged into one other part. Then there is almost nothing to sort; the overview picture alone shows which part is
+which. The merged hair goes through the same pipeline with no extra settings and comes out as one hair mesh. Keep the
+head a separate part from the hair: hairwrap needs the head on its own.
+
+The rest of this page describes the same steps by hand.
+
 ## Walkthrough
 
 ### 1. Look at both files
@@ -63,6 +84,23 @@ python -m hairwrap inspect meshes/character.fbx --up +y --front +z --blender "C:
 
 `inspect` lists every part with its vertex count, triangle count and bounding box. With `--up` and `--front` the
 boxes are shown in the pipeline frame (z up, the character faces -y), which makes heights easy to read.
+
+Pictures help when part names say nothing:
+
+```
+python -m hairwrap inspect meshes/hairstyle.glb --views views/source
+python -m hairwrap inspect meshes/character.glb --views views/target --only "Body#0" --range 1.3 1.8
+```
+
+- `--views DIR` writes a numbered table of the parts (`parts.txt`), `overview.png` with every part in its own colour
+  and number, and sheets `parts_NN.png` that show each part highlighted on the model from the front, the left side and
+  the back.
+- `--only SEL...` draws the chosen parts large from the front and the left side, with a grid in file units and concave
+  creases (such as closed eyelids) in red. It also writes a table of horizontal sections, which shows where the chin
+  ends and the neck begins.
+- `--range ZMIN ZMAX` keeps only the triangles between two heights, for example the head of a whole-body skin.
+
+Views and heights are in the pipeline frame, with `--up`/`--front` defaulting to `+y`/`+z` as in the job file.
 
 A part is a mesh node. Each submesh (material group) of a node can also be picked on its own:
 
@@ -126,7 +164,7 @@ Relative paths are resolved from the job file's folder.
 | `unit` | Metres per file unit: `1.0` for metres, `0.01` for centimetres. It is used for the millimetre figures in the report. |
 | `head_skin` | The skin of the head and face, including the ears. Several parts are merged by position. |
 | `neck_cut` | A height along `up`, in file units, a little below the jaw. The head skin is cut there and the largest piece above it is the head shell. |
-| `scale_parts` | Optional. The parts whose width and depth set the scale (see below). Default: `head_skin`. |
+| `scale_parts` | Optional. The parts whose width and depth set the scale (see below). Default: the head shell (`head_skin` cut at `neck_cut`). |
 | `eyes` | Eye, iris, sclera or lash parts of both eyes. They are split by the sign of x. |
 | `face_overlays` | Optional. Surfaces the bangs must stay in front of: lashes, brows, eye cards, eyelid lines. Default: `eyes`. |
 | `body_skin` | Optional. The whole skin, uncut (head, neck, shoulders, torso). The fit report measures penetration against it, and face_clear uses it to leave strands that sit behind the face skin. Default: `head_skin`. |
