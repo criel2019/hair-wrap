@@ -4,8 +4,7 @@ Target (target.npz), all in reference-head units (x K):
     P, F, vis, flab, n   the head shell: head-skin parts position-merged, cut at neck_cut, largest connected piece;
                          vis marks faces visible from outside (the face normal or one of four tilted rays escapes)
     eye_L, eye_R         eye/lash points of each side (split by the sign of x)
-    body_skin__P/F       the whole skin (uncut) for penetration and contact
-    garment{i}__P/F      worn garments the hair can rest on
+    body_skin__P/F       the whole skin (uncut) for the penetration checks of fit and face_clear
     overlay__P/F         face overlays (lashes, brows, eye cards...) the bangs must stay in front of
     K                    scale from target file units into reference-head units
 Source (source.npz), pipeline frame, file units:
@@ -100,20 +99,15 @@ def prepare_target(job):
             raise InputError(f'target.eyes: no eye points on the {side} side; the target must face -y after its '
                              f'up/front mapping and be centred at x = 0')
 
-    # skin and garments for penetration / contact: kept whole (uncut), scaled the same way
+    # skin for the penetration checks: kept whole (uncut), scaled the same way
     skin_P, skin_F = merge(*_surface(model, M, t['body_skin'], 'target.body_skin'))[:2]
     out = dict(P=P, F=F, vis=vis, flab=flab, n=n, eye_L=eye[1], eye_R=eye[-1], K=K, neck_cut=float(t['neck_cut']),
                body_skin__P=skin_P * K, body_skin__F=skin_F, M=M, unit=t['unit'])
-    for i, g in enumerate(t['garments']):
-        gP, gF = merge(*_surface(model, M, g if isinstance(g, list) else [g], 'target.garments'))[:2]
-        out[f'garment{i}__P'], out[f'garment{i}__F'] = gP * K, gF
-    out['n_garments'] = len(t['garments'])
     oP, oF = _surface(model, M, t['face_overlays'] or t['eyes'], 'target.face_overlays')
     out['overlay__P'], out['overlay__F'] = oP * K, oF
     np.savez(job.work('target.npz'), **out)
     info = dict(K=K, head_shell=dict(vertices=len(P), faces=len(F), visible_faces=int(vis.sum())),
-                eye_points=dict(L=len(eye[1]), R=len(eye[-1])), body_skin_faces=len(skin_F),
-                garment_faces=[len(out[f'garment{i}__F']) for i in range(len(t['garments']))], overlay_faces=len(oF))
+                eye_points=dict(L=len(eye[1]), R=len(eye[-1])), body_skin_faces=len(skin_F), overlay_faces=len(oF))
     print('TARGET K', round(K, 5), 'verts', len(P), 'faces', len(F), 'visible', int(vis.sum()),
           'bbox', P.min(0).round(4), P.max(0).round(4), 'eye L', eye[1].min(0).round(4), eye[1].max(0).round(4))
     return info

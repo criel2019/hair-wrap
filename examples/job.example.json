@@ -16,8 +16,7 @@
     "neck_cut": 145.0,
     "eyes": ["Eye_L", "Eye_R", "Eyelashes"],
     "face_overlays": ["Eyelashes", "Brows", "material:Eye_Highlight"],
-    "body_skin": ["Body"],
-    "garments": ["Shirt"]
+    "body_skin": ["Body"]
   },
   "output": "out/character_hairstyle",
   "blender": "C:/Program Files/Blender Foundation/Blender 4.2/blender.exe"

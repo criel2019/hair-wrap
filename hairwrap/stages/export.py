@@ -11,10 +11,10 @@ import numpy as np
 
 from ..meshio import InputError, from_frame, write_glb, write_obj
 
-STAGE_REPORTS = ['prepare', 'landmarks', 'fit', 'shell', 'face_clear', 'contact']
+STAGE_REPORTS = ['prepare', 'landmarks', 'fit', 'shell', 'face_clear']
 
 
-def run(job, key='hair_F'):
+def run(job, key='hair_E'):
     fit = np.load(job.work('fit.npz')); T = np.load(job.work('target.npz'))
     if key not in fit.files:
         raise InputError(f'export: {key} is not in {job.work("fit.npz")} (has {[k for k in fit.files if k.startswith("hair_")]}); '

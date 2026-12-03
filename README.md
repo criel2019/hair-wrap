@@ -12,10 +12,11 @@ hairwrap then:
 1. finds matching parts on both heads (eyes, nose, mouth, chin, ears, skull);
 2. fits the source head onto the target head;
 3. carries the hair along with the head while keeping its volume above the scalp;
-4. moves bangs in front of the eyes, lashes and brows;
-5. lets long hair rest on the shoulders, back and clothes instead of passing through them.
+4. moves bangs in front of the eyes, lashes and brows.
 
-The result is the hair mesh in the target file's own axes and units, ready to import next to the character.
+The pipeline ends there. The result is the hair mesh in the target file's own axes and units, ready to import next
+to the character. Hair-to-body collision (shoulders, back, chest) is intentionally left to the engine's spring bones
+or cloth/physics, which handle it while the hair moves.
 
 ## Requirements
 
@@ -85,8 +86,7 @@ A part is a mesh node. Each submesh (material group) of a node can also be picke
     "neck_cut": 145.0,
     "eyes": ["Eye_L", "Eye_R", "Eyelashes"],
     "face_overlays": ["Eyelashes", "Brows", "material:Eye_Highlight"],
-    "body_skin": ["Body"],
-    "garments": ["Shirt"]
+    "body_skin": ["Body"]
   },
   "output": "out/character_hairstyle",
   "blender": "C:/Program Files/Blender Foundation/Blender 4.2/blender.exe"
@@ -120,8 +120,7 @@ Relative paths are resolved from the job file's folder.
 | `scale_parts` | Optional. The parts whose width and depth set the scale (see below). Default: `head_skin`. |
 | `eyes` | Eye, iris, sclera or lash parts of both eyes. They are split by the sign of x. |
 | `face_overlays` | Optional. Surfaces the bangs must stay in front of: lashes, brows, eye cards, eyelid lines. Default: `eyes`. |
-| `body_skin` | Optional. The whole skin, uncut (head, neck, shoulders, torso). Default: `head_skin`. |
-| `garments` | Optional. Clothes worn on the upper body that long hair can rest on. Each entry is one garment (a selector or a list of selectors). |
+| `body_skin` | Optional. The whole skin, uncut (head, neck, shoulders, torso). The fit report measures penetration against it, and face_clear uses it to leave strands that sit behind the face skin. Default: `head_skin`. |
 
 **job**
 
@@ -129,7 +128,6 @@ Relative paths are resolved from the job file's folder.
 | --- | --- |
 | `output` | The output folder. Default: `hairwrap_out` next to the job file. |
 | `blender` | Optional. The Blender executable, for FBX input. Otherwise the `HAIRWRAP_BLENDER` environment variable or `blender` on `PATH` is used. |
-| `occupancy_cache` | Optional. Where the contact stage keeps its body grid. Jobs that put different hairstyles on the same character can share one file. Default: `occupancy.npz` in the output folder. |
 
 ### 3. Run it
 
@@ -162,7 +160,6 @@ the character. No transform is needed.
 | fit | `fit` | `fit.npz` (`hair_A`, `hair_B`, `hair_C`), `fit.json` |
 | shell | `shell` | `hair_D` in `fit.npz`, `shell.json` |
 | face_clear | `face-clear` | `hair_E` in `fit.npz`, `face_clear.json` |
-| contact | `contact` | `hair_F` in `fit.npz`, `contact.json`, the occupancy grid |
 | export | `export` | `hair.glb`, `hair.obj`, `report.json` |
 
 1. **prepare** reads both files and maps them into the pipeline frame. It builds the target head shell: the head skin
@@ -180,17 +177,14 @@ the character. No transform is needed.
    - `hair_A`: the landmark warp alone;
    - `hair_B`: the local motion of the fitted head;
    - `hair_C`: `hair_B` near the head, blending into `hair_A` farther out.
-4. **shell** repeats the scalp pairs on offset layers (12, 28, 50 and 80 mm) along the normals of both heads. The warp
-   then carries the space the hair occupies, so the hair keeps its height above a larger or smaller skull (`hair_D`).
+4. **shell** repeats the scalp pairs on four offset layers along the normals of both heads. The warp then carries the
+   space the hair occupies, so the hair keeps its height above a larger or smaller skull (`hair_D`).
 5. **face_clear** brings bang strands that sit behind a face overlay (lashes, brows, eye cards) in front of it, with a
    smooth falloff along the strand (`hair_E`).
-6. **contact** lets hair below the neck rest on the body. It builds the body's occupancy (skin, plus the thin layer
-   between skin and garments) on a grid below the neck. It also fills the pockets that an open garment edge (an
-   off-shoulder neckline, a hem) leaves between garment and skin, so hair falling over the edge does not tuck into
-   them. Hair samples inside the body move out along the occupancy's blurred gradient. One smooth correction of the
-   whole hairstyle is solved, so strands bend instead of kinking (`hair_F`). The head is not a contact surface: hair
-   roots sit in the scalp by design.
-7. **export** writes the chosen version (default `hair_F`) in the target's frame and units.
+6. **export** writes the chosen version (default `hair_E`, the face-cleared hair) in the target's frame and units.
+
+The pipeline ends after face_clear. There is no body-collision stage: give the hair spring bones with body colliders,
+or cloth/physics, in the engine.
 
 ## Outputs
 
@@ -203,10 +197,9 @@ the character. No transform is needed.
   - `target_mm_per_reference_unit`;
   - vertex, triangle and part counts;
   - the bounding box in target units;
-  - the report of every stage: landmark residuals, fit error, scalp height ratio, face-clear passes, and contact before
-    and after.
+  - the report of every stage: landmark residuals, fit error, scalp height ratio and face-clear passes.
 - `markers.json`: the correspondences, for hand editing.
-- `fit.npz`: every intermediate version (`hair_A` to `hair_F`) in reference-head units. To export any of them, run
+- `fit.npz`: every intermediate version (`hair_A` to `hair_E`) in reference-head units. To export any of them, run
   `export --key`.
 
 ## Coordinates and scale
@@ -221,9 +214,9 @@ the character. No transform is needed.
 
   K = sqrt(HEAD_WIDTH / width x HEAD_DEPTH / depth)
 
-  Because of this, every distance rule in the stages has the same meaning on any character: search radii, the 12 to
-  80 mm shell layers, the 0.8 mm face clearance and the 2 mm contact clearance. The source is brought to the same
-  size by the similarity transform in the landmarks stage.
+  Because of this, every distance rule in the stages has the same meaning on any character: search radii, the shell
+  layers and the face clearance. The source is brought to the same size by the similarity transform in the landmarks
+  stage.
 - **Export.** Positions are divided by K and mapped back through `up` and `front`. The hair comes out in the target
   file's own axes and units.
 - **Millimetres.** Figures in the reports are reference-head millimetres. To convert them to the target's real size,

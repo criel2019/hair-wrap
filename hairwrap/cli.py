@@ -1,4 +1,4 @@
-"""Command line: python -m hairwrap {inspect, run, prepare, landmarks, fit, shell, face-clear, contact, export}"""
+"""Command line: python -m hairwrap {inspect, run, prepare, landmarks, fit, shell, face-clear, export}"""
 import argparse
 import sys
 import time
@@ -78,7 +78,7 @@ def main(argv=None):
         p = sub.add_parser(name.replace('_', '-'), help=f'run the {name} stage only')
         p.add_argument('--config', required=True, help='job JSON')
         if name == 'export':
-            p.add_argument('--key', default='hair_F', help='which fitted hair to export (hair_A ... hair_F)')
+            p.add_argument('--key', default='hair_E', help='which fitted hair to export (hair_A ... hair_E)')
         p.set_defaults(func=one(name))
 
     args = ap.parse_args(argv)

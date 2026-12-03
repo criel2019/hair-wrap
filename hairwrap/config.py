@@ -62,13 +62,10 @@ class Job:
         tgt['eyes'] = _list(_need(tgt, 'eyes', 'target'))
         tgt['face_overlays'] = _list(tgt.get('face_overlays'))
         tgt['body_skin'] = _list(tgt.get('body_skin')) or tgt['head_skin']
-        tgt['garments'] = _list(tgt.get('garments'))
 
         self.source, self.target = src, tgt
         self.output = _path(base, js.get('output') or 'hairwrap_out')
         self.blender = _path(base, js.get('blender'))
-        # the contact stage's body occupancy grid; jobs on the same target may share one file
-        self.occupancy = _path(base, js.get('occupancy_cache')) or os.path.join(self.output, 'occupancy.npz')
 
     def work(self, name):
         os.makedirs(self.output, exist_ok=True)
