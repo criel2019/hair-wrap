@@ -24,19 +24,20 @@ bones or cloth/physics, which handle it while the hair moves.
 - `numpy` (1.26 or newer) and `scipy` (1.11 or newer).
 - Blender 4.0 or newer, only for FBX input. hairwrap runs it in the background to read the file. GLB, glTF and OBJ
   are read directly.
-- **Engine dependency:** _to be announced._ hairwrap uses a surface-fitting engine (the `wrapfit` package) for
-  landmark warps, surface fitting and closest-point queries. It is not bundled. Install it into the same Python
-  environment, or set `WRAPFIT_PATH` to the folder that contains the `wrapfit` package folder. Every call into the
-  engine goes through `hairwrap/engine.py`.
+- [wrapfit](https://github.com/criel2019/wrapfit), the surface-fitting engine used for landmark warps, surface
+  fitting and closest-point queries. `pip install -e .` installs it from GitHub. To use a local checkout instead, set
+  `WRAPFIT_PATH` to the folder that contains the `wrapfit` package folder. Every call into the engine goes through
+  `hairwrap/engine.py`.
 
 ## Install
 
 ```
-pip install numpy scipy
-pip install -e .                # from this folder
+git clone https://github.com/criel2019/hair-wrap.git
+cd hair-wrap
+pip install -e .                # installs numpy, scipy and wrapfit too
 ```
 
-Or run it in place without installing:
+Or run it in place without installing (numpy, scipy and wrapfit must already be installed, or `WRAPFIT_PATH` set):
 
 ```
 set PYTHONPATH=C:\path\to\hair_wrap        (Windows)
@@ -221,3 +222,7 @@ or cloth/physics, in the game engine.
   file's own axes and units.
 - **Millimetres.** Figures in the reports are reference-head millimetres. To convert them to the target's real size,
   multiply by `target_mm_per_reference_unit / 1000` from `report.json`, which equals unit / K.
+
+## License
+
+MIT. See `LICENSE`.
