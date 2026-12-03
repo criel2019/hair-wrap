@@ -31,13 +31,15 @@ For FBX add `--blender <blender executable>`. Each folder gets:
 - `parts_01.png`, `parts_02.png`, ...: every part highlighted in orange in the same three views, with the rest of the
   model in grey around it. Blue is the part where something else covers it; a pink ring marks a small part.
 
-Open the PNG files and look at them. Use the numbers to match pictures to rows of `parts.txt`.
+Open the PNG files and look at them. Use the numbers to match pictures to rows of `parts.txt`. That number only
+finds the row; in the job you write the selector, whose `#k` (submesh k of a node) is a different number.
 
 ## 2. Check the axes
 
 In `overview.png` the FRONT view must show the face, upright, and the LEFT SIDE view must show the face on the left.
 glTF/GLB files are +y up and face +z, the default. If a model lies down, faces away or faces sideways, find the
-`--up` and `--front` that make the views right, rerun step 1 with them and write the same values into the job.
+`--up` and `--front` that make the views right, rerun step 1 with them and write the same values into the job. Give
+a value that starts with a minus with an equals sign (`--front=-y`); otherwise the command line takes it for an option.
 
 ## 3. Sort the source parts
 
@@ -92,8 +94,9 @@ between the two: below the whole chin and jaw, above the shoulders. Too high cut
 shoulders and makes the head too wide.
 
 **`closed_eyes`** (source, only without eye parts). A search window in the pipeline frame, in file units:
-`{"x": [min, max], "z": [min, max], "y": max}`. Look at the source `head` with `--only`. In the front view the closed
-lids are red crease lines, one curve on each side at eye height.
+`{"x": [min, max], "z": [min, max], "y": max}`. Look at the source `head` with `--only`. In the front view the lids
+are red crease lines, one curve on each side at eye height. Open eyes sculpted into the head work the same way: use
+the upper lid line.
 
 - `x`: distance from the centre line, the same for both sides: from a little inside the inner end of the lid line to
   a little outside its outer end.
@@ -110,7 +113,7 @@ python -m hairwrap run --config job.json
 ```
 
 A run takes a few minutes. `prepare.json` in the output folder lists the hair parts it used: they must be the ones you
-put in `hair`.
+put in `hair`. The other JSON files hold diagnostic numbers without pass or fail limits; you need not read them.
 
 If the run stops with a one-line error, fix the named field and run again; `--from <stage>` restarts from a later stage
 when the earlier ones are unchanged. For example:
@@ -126,4 +129,6 @@ Tell the user:
 
 - the job file and the output file (`<output>/hair.glb`, already in the character's axes and units);
 - which source parts you took as hair, by number and a few words each, and which you left out and why;
-- any part you were unsure about and what you decided.
+- any part you were unsure about and what you decided;
+- when the hairstyle has locks or braids that hang over the shoulders, chest or back: hairwrap does not push hair out
+  of the body, so those may pass through it until spring bones or cloth in the game engine handle them.
