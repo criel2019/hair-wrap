@@ -57,28 +57,40 @@ def front_rays(P, F, xz):
 
 
 def profile_landmarks(P, F, FN, eb):
-    """Midline front profile: bridge, nose tip, chin (first big depth jump / miss below the face)."""
-    zc = (eb[1]['c'][2] + eb[-1]['c'][2]) / 2
-    zs = np.arange(zc, P[:, 2].min() - 1e-4, -0.0005)
+    """Midline front profile: bridge, nose tip, mouth, chin. A miss, or a hit more than 20 mm behind the last front hit,
+    breaks the front. The break is the neck (chin = last front hit) only if the front does not come back within one
+    face height (eye centre down to the break); otherwise it is a gap such as an open mouth and the scan goes on.
+    The mouth is the middle of the longest gap between nose and chin. No surface lies there, so the mouth pair is
+    dropped and the mouth only sets the face-grid level. Without such a gap the mouth is the most downward-facing
+    front point between nose and chin."""
+    zc = (eb[1]['c'][2] + eb[-1]['c'][2]) / 2; step = .0005
+    zs = np.arange(zc, P[:, 2].min() - 1e-4, -step)
     FI, B, pts = front_rays(P, F, np.c_[np.zeros(len(zs)), zs])
-    chin = None
-    last = 0
+    front = np.zeros(len(zs), bool); front[0] = FI[0] >= 0
+    chin = None; last = 0; gaps = []
     for i in range(1, len(zs)):
-        if FI[i] >= 0 and pts[i, 1] - pts[last, 1] <= 0.02:
-            last = i; continue
-        # a break is the neck only if the profile never comes back within the next 10 mm (a mouth gap does)
-        nxt = np.arange(i, min(i + 20, len(zs)))
-        back = (FI[nxt] >= 0) & (pts[nxt, 1] < pts[last, 1] + 0.01)
-        if not back.any():
+        if FI[i] >= 0 and pts[i, 1] - pts[last, 1] <= .02:
+            if i > last + 1: gaps.append((last, i))
+            front[i] = True; last = i; continue
+        end = min(last + 1 + int(round((zc - zs[last]) / step)), len(zs))
+        nxt = np.arange(i, end)
+        if not ((FI[nxt] >= 0) & (pts[nxt, 1] - pts[last, 1] <= .02)).any():
             chin = last; break
-    if chin is None: chin = len(zs) - 1
-    nose = int(np.argmin(np.where(FI[:chin+1] >= 0, pts[:chin+1, 1], np.inf)))
+    if chin is None: chin = last
+    nose = int(np.argmin(np.where(front[:chin+1], pts[:chin+1, 1], np.inf)))
     span = zs[nose] - zs[chin]
-    band = np.flatnonzero((zs < zs[nose] - .15*span) & (zs > zs[chin] + .15*span) & (FI >= 0))
-    mouth = band[np.argmin(FN[FI[band], 2])]
+    inband = lambda z: (z < zs[nose] - .15*span) & (z > zs[chin] + .15*span)
+    gaps = [(a, b) for a, b in gaps if inband((zs[a] + zs[b]) / 2)]
+    if gaps:
+        a, b = max(gaps, key=lambda g: g[1] - g[0])
+        mouth = (-1, B[(a + b) // 2], (pts[a] + pts[b]) / 2); zmouth = (zs[a] + zs[b]) / 2
+    else:
+        band = np.flatnonzero(inband(zs) & front)
+        m = band[np.argmin(FN[FI[band], 2])]
+        mouth = (FI[m], B[m], pts[m]); zmouth = zs[m]
     out = dict(bridge=(FI[0], B[0], pts[0]), nose=(FI[nose], B[nose], pts[nose]),
-               mouth=(FI[mouth], B[mouth], pts[mouth]), chin=(FI[chin], B[chin], pts[chin]))
-    return out, zs[chin], zs[nose], zc, zs[mouth]
+               mouth=mouth, chin=(FI[chin], B[chin], pts[chin]))
+    return out, zs[chin], zs[nose], zc, zmouth
 
 
 def closed_eye_points(P, F, reg):
@@ -325,6 +337,14 @@ def face_grid(P, F, FN, eb, lv):
     FI, B, pts = front_rays(P, F, np.array(xz))
     ok = FI >= 0
     ok[ok] &= FN[FI[ok], 1] < -.45
+    # down each column, a hit more than 20 mm behind the last kept hit above it went into a cavity (an open mouth)
+    ku = np.array(key)[:, 0]
+    for u in np.unique(ku):
+        prev = None
+        for i in np.flatnonzero(ku == u)[::-1]:
+            if not ok[i]: continue
+            if prev is not None and pts[i, 1] - pts[prev, 1] > .02: ok[i] = False; continue
+            prev = i
     return FI, B, pts, ok, key
 
 
