@@ -1,5 +1,5 @@
 """Small mesh helpers shared by the stages: vertex welding, boundary loops, ray casting, barycentric points,
-face normals and a similarity (Umeyama) fit."""
+face normals, crease edges and a similarity (Umeyama) fit."""
 import numpy as np
 def merge(P,F,dec=6):
     u,inv=np.unique(np.round(P,dec),axis=0,return_inverse=True); inv=inv.ravel(); F2=inv[F]
@@ -51,3 +51,15 @@ def umeyama(src,dst,scale=True):
     if np.linalg.det(U@Vt)<0: D[2,2]=-1
     R=U@D@Vt; s=(S*np.diag(D)).sum()/((a**2).sum()/len(src)) if scale else 1.0
     t=md-s*R@ms; return s,R,t
+
+
+def crease_edges(P, F, min_angle=25.):
+    """Concave edges whose two faces meet at more than min_angle degrees (lid lines, folds): (midpoints, vertex pairs)."""
+    fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-20
+    fc = P[F].mean(1)
+    E = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1); fi = np.tile(np.arange(len(F)), 3)
+    o = np.lexsort(E.T[::-1]); E, fi = E[o], fi[o]
+    same = (E[1:] == E[:-1]).all(1); a, b, e = fi[:-1][same], fi[1:][same], E[:-1][same]
+    ang = np.degrees(np.arccos(np.clip((fn[a]*fn[b]).sum(1), -1, 1)))
+    m = (((fc[b] - fc[a])*fn[a]).sum(1) > 0) & (ang > min_angle)
+    return P[e[m]].mean(1), e[m]

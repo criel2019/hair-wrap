@@ -75,9 +75,13 @@ def prepare_target(job):
     P, F = compact(P, F)
     lab = comps(len(P), F); big = np.bincount(lab[F[:, 0]]).argmax(); F = F[lab[F[:, 0]] == big]; P, F = compact(P, F)
 
-    # scale into reference-head units: reference head width and depth over the target's scale parts
-    PS, FS = _surface(model, M, t['scale_parts'], 'target.scale_parts')
-    hd = PS[np.unique(FS)]
+    # scale into reference-head units: reference head width and depth over the target's scale parts, by default the
+    # head shell itself (the uncut head skin can include the neck and the whole body, which would set a wrong width)
+    if t['scale_parts']:
+        PS, FS = _surface(model, M, t['scale_parts'], 'target.scale_parts')
+        hd = PS[np.unique(FS)]
+    else:
+        hd = P
     K = float(np.sqrt(HEAD_WIDTH / np.ptp(hd[:, 0]) * HEAD_DEPTH / np.ptp(hd[:, 1])))
     P = P * K
 

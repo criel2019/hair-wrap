@@ -56,7 +56,7 @@ class Job:
         tgt.setdefault('up', '+y'); tgt.setdefault('front', '+z')
         tgt['unit'] = float(tgt.get('unit', 1.0))
         tgt['head_skin'] = _list(_need(tgt, 'head_skin', 'target'))
-        tgt['scale_parts'] = _list(tgt.get('scale_parts')) or tgt['head_skin']
+        tgt['scale_parts'] = _list(tgt.get('scale_parts')) or None      # default: the cut head shell
         if not isinstance(tgt.get('neck_cut'), (int, float)):
             raise InputError('config: target.neck_cut (height in file units where the head skin is cut off) is required')
         tgt['eyes'] = _list(_need(tgt, 'eyes', 'target'))

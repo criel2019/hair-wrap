@@ -19,7 +19,7 @@ from scipy.spatial import ConvexHull, Delaunay
 from scipy.spatial import cKDTree as _KD
 
 from ..engine import LandmarkWarp, SurfaceQuery
-from ..geom import face_normals, merge, raycast, umeyama
+from ..geom import crease_edges, face_normals, merge, raycast, umeyama
 from ..meshio import InputError
 
 FRONT = np.array([0., 1., 0.])          # rays travel +y (character faces -y)
@@ -96,17 +96,10 @@ def profile_landmarks(P, F, FN, eb):
 def closed_eye_points(P, F, reg):
     """Sculpted closed eye: concave crease edges (lid line, upper fold, lower lid edge) in the window. The lid line
     (crease rows around the median height) gives the inner/outer corners; the folds within that span give top/bottom."""
-    fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-20
-    fc = P[F].mean(1)
-    E = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1); fi = np.tile(np.arange(len(F)), 3)
-    o = np.lexsort(E.T[::-1]); E, fi = E[o], fi[o]
-    same = (E[1:] == E[:-1]).all(1); a, b, e = fi[:-1][same], fi[1:][same], E[:-1][same]
-    ang = np.degrees(np.arccos(np.clip((fn[a]*fn[b]).sum(1), -1, 1)))
-    concave = ((fc[b] - fc[a])*fn[a]).sum(1) > 0
-    mid = P[e].mean(1); out = {}
+    mid = crease_edges(P, F)[0]; out = {}
     for s in (1, -1):
         m = (s*mid[:, 0] > reg['x'][0]) & (s*mid[:, 0] < reg['x'][1]) & (mid[:, 2] > reg['z'][0]) & (mid[:, 2] < reg['z'][1]) \
-            & (mid[:, 1] < reg['y']) & concave & (ang > 25)
+            & (mid[:, 1] < reg['y'])
         c = mid[m]
         if not len(c):
             raise InputError(f'source.closed_eyes: no lid crease found in the window on the '
